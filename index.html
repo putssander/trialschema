@@ -101,41 +101,64 @@
     .brand-export-btn:hover {
       background: #13a58d;
     }
+      .step-btn[aria-current="step"] .step-dot { background: var(--ts-navy); color: #fff; border-color: var(--ts-navy); }
+    .step-btn[data-done="1"] .step-dot { background: var(--ts-green); color: #fff; border-color: var(--ts-green); }
+    .step-btn:disabled { opacity: .45; cursor: not-allowed; }
+    .step-panel[hidden] { display: none; }
   </style>
 </head>
 <body class="grad-bg text-slate-800">
 
-  <!-- ======================= HEADER / NAVBAR ======================= -->
-  <header class="sticky top-0 z-30 backdrop-blur bg-white/80 border-b border-slate-200">
-    <div class="max-w-[1600px] mx-auto px-6 py-3 flex items-center gap-6">
-      <div class="flex items-center gap-3">
-        <!-- Brand mark -->
+  <!-- ======================= HEADER: brand, steps, AI connection, settings ======================= -->
+  <header class="sticky top-0 z-30 backdrop-blur bg-white/85 border-b border-slate-200">
+    <div class="max-w-[1200px] mx-auto px-4 sm:px-6 py-3 flex items-center gap-4">
+      <div class="flex items-center gap-3 shrink-0">
         <img src="docs/brand/favicon.svg" alt="" class="w-9 h-9 rounded-xl shadow-sm" />
-        <div class="leading-tight">
+        <div class="leading-tight hidden sm:block">
           <div class="text-lg font-extrabold tracking-tight" style="color:var(--ts-navy)">Trial<span style="color:var(--ts-teal)">Schema</span></div>
-          <div class="text-[11px] uppercase tracking-wider text-slate-500">For AI agents and matching systems</div>
+          <div class="text-[11px] text-slate-500">Trial criteria, ready for AI matching</div>
         </div>
       </div>
+      <nav id="stepper" class="flex-1 flex items-center justify-center gap-1 sm:gap-2 text-xs" aria-label="Steps"></nav>
+      <button id="connChip" type="button" class="shrink-0 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-slate-400" title="AI connection">
+        <span id="connDot" class="h-2 w-2 rounded-full bg-amber-400"></span><span id="connChipText">Connect AI</span>
+      </button>
+      <button id="settingsBtn" type="button" class="shrink-0 rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900" title="Settings: document types, care paths, schema" aria-label="Settings">
+        <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+    </div>
+  </header>
 
-      <div class="ml-auto flex items-center gap-3">
-        <a href="schema.html" class="hidden md:inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 px-2 py-1.5 rounded-lg hover:bg-slate-100" title="Formal JSON schema reference (for developers)">
-          <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke-linecap="round"/></svg>
-          Schema docs
-        </a>
-        <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
-          <svg viewBox="0 0 24 24" class="w-4 h-4 text-slate-500" fill="none">
-            <path d="M12 2l3 7h7l-5.5 4 2 7L12 16l-6.5 4 2-7L2 9h7l3-7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-          </svg>
-          <select id="llmProviderSelect" class="bg-white text-xs border border-slate-200 rounded-lg px-2 py-1.5 ring-focus">
+  <!-- AI connection dialog (opened from the header chip) -->
+  <div id="connModal" class="hidden fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-slate-900/40 px-4 pt-16 sm:pt-0">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5">
+      <div class="flex items-start gap-2">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">AI connection</h3>
+          <p class="mt-0.5 text-xs text-slate-500">Optional. Without it you copy each prompt to any AI tool and paste the answer back.</p>
+        </div>
+        <button id="connModalClose" class="ml-auto text-slate-400 hover:text-slate-700" aria-label="Close"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg></button>
+      </div>
+      <div class="mt-4 space-y-3 text-xs">
+        <label class="block font-semibold text-slate-700">Provider
+          <span class="mt-1 block">
+          <select id="llmProviderSelect" class="w-full bg-white text-sm font-normal border border-slate-200 rounded-lg px-2.5 py-1.5 ring-focus">
             <option value="openai">OpenAI</option>
             <option value="copilot">Microsoft 365 Copilot</option>
           </select>
+          </span>
+        </label>
+        <div>
+          <div class="font-semibold text-slate-700">Key or token</div>
+          <div class="mt-1 flex items-center gap-2">
           <input id="apiKeyInput" type="password" autocomplete="off" placeholder="sk-... OpenAI API Key"
-            class="bg-transparent text-sm w-72 ring-focus" />
+            class="flex-1 min-w-0 text-sm bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 ring-focus" />
           <button id="saveKeyBtn"
             class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-900 text-white hover:bg-slate-700">Save</button>
           <button id="msSignInBtn" type="button"
             class="hidden text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-900 text-white hover:bg-slate-700">Sign in with Microsoft</button>
+          </div>
+          <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
           <button id="testConnBtn" type="button" title="Send one tiny request to check that the key or Copilot sign-in works with the selected model"
             class="text-xs font-semibold px-2.5 py-1 rounded-lg border border-slate-300 text-slate-700 hover:border-slate-500">Test</button>
           <span id="connTestStatus" class="text-[11px]"></span>
@@ -144,29 +167,160 @@
             class="hidden text-[11px] font-semibold text-slate-500 hover:text-slate-900 underline decoration-slate-300 underline-offset-2">
             token help
           </button>
+          </div>
         </div>
-        <select id="modelSelect" class="text-sm bg-white border border-slate-200 rounded-xl px-3 py-2 ring-focus">
+        <label class="block font-semibold text-slate-700">Model
+          <span class="mt-1 block">
+        <select id="modelSelect" class="w-full text-sm font-normal bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 ring-focus">
           <option value="" disabled>Loading models...</option>
         </select>
+          </span>
+        </label>
+      </div>
+      <p class="mt-4 text-[11px] text-slate-400">Stays in this browser. TrialSchema sends only prompt text to the provider.</p>
+    </div>
+  </div>
+
+  <!-- Settings dialog: site configuration, set once -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 px-4 py-10 overflow-auto">
+    <div class="bg-slate-50 rounded-2xl shadow-xl max-w-4xl w-full p-5">
+      <div class="flex items-start gap-2">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Settings</h3>
+          <p class="mt-0.5 text-xs text-slate-500">Set once for your site; the defaults work for most. Saved in this browser and in the export.</p>
+        </div>
+        <a href="schema.html" class="ml-auto text-[11px] font-semibold text-slate-500 hover:text-slate-900 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5">Schema docs</a>
+        <button id="settingsModalClose" class="text-slate-400 hover:text-slate-700" aria-label="Close"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg></button>
+      </div>
+      <section id="setupSection" class="mt-4 space-y-3">
+        <div class="space-y-3">
+          <!-- Routing profile: editable before extraction and exported with v1 -->
+          <details id="routingProfileSection" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <summary class="flex items-center justify-between gap-4">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Document Types &amp; Visit Order</h2>
+                <p class="text-xs text-slate-500">Where agents should look in the patient record.</p>
+              </div>
+              <svg viewBox="0 0 24 24" class="w-4 h-4 text-slate-400 transition-transform details-chevron" fill="none">
+                <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </summary>
+            <div class="mt-3">
+              <div class="flex items-start justify-between gap-4 flex-wrap">
+                <p class="text-xs text-slate-500 max-w-3xl">Defines the patient-document types available to the extractor and matcher, the default scan set, and the general visit order. Criteria can still route to specific primary and fallback documents when a rule clearly belongs somewhere else.</p>
+                <div class="flex items-center gap-2">
+                  <button id="addRoutingDocBtn" type="button" class="text-xs font-semibold rounded-lg bg-slate-900 text-white px-3 py-1.5 hover:bg-slate-700">+ Add document</button>
+                  <button id="resetRoutingProfileBtn" type="button" class="text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 px-3 py-1.5 hover:bg-slate-50">Reset default</button>
+                </div>
+              </div>
+              <div id="routingProfileStatus" class="mt-2 text-[11px] text-slate-500"></div>
+              <div id="routingProfileList" class="mt-3 space-y-2"></div>
+            </div>
+          </details>
+
+          <!-- Care Paths (clinical-domain enum) -->
+          <details id="carePathsSection" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <summary class="flex items-center justify-between gap-4">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Care Paths</h2>
+                <p class="text-xs text-slate-500">Normalized care paths for first-pass matching.</p>
+              </div>
+              <svg viewBox="0 0 24 24" class="w-4 h-4 text-slate-400 transition-transform details-chevron" fill="none">
+                <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </summary>
+            <div class="mt-3">
+              <div class="flex items-center justify-between gap-4 flex-wrap">
+                <p class="text-xs text-slate-500 max-w-3xl">Normalizes source care-path values into stable English care-path ids, such as breast cancer or heart failure. Matching agents can use these as a first-pass filter before evaluating detailed eligibility criteria; a trial can belong to several care paths.</p>
+                <div class="flex items-center gap-2">
+                  <button id="detectCarePathsBtn" class="inline-flex items-center gap-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white px-3 py-1.5 hover:bg-slate-700 disabled:opacity-50">
+                    <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" stroke-linecap="round"/></svg>
+                    Detect from sample
+                  </button>
+                  <button id="addCarePathBtn" class="text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 px-3 py-1.5 hover:bg-slate-50">+ Add</button>
+                  <button id="mergeCarePathsBtn" disabled class="text-xs font-semibold rounded-lg border border-blue-200 bg-white text-blue-700 px-3 py-1.5 hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed" title="Select two or more care paths to merge.">Merge selected</button>
+                  <button id="reassignCarePathsBtn" class="text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 px-3 py-1.5 hover:bg-slate-50" title="Re-run alias-based assignment across all trials">Re-assign all</button>
+	                </div>
+	              </div>
+	              <div id="carePathsStatus" class="mt-2 text-[11px] text-slate-500"></div>
+              <div id="carePathsMergeHint" class="mt-1 text-[11px] text-slate-400">Tick care paths below, then merge. The first checked care path is kept.</div>
+	              <div id="carePathsList" class="mt-3 grid grid-cols-1 gap-2"></div>
+	            </div>
+          </details>
+        </div>
+      </section>
+    </div>
+  </div>
+
+    <!-- Source info popover -->
+    <div id="sourceInfoModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4">
+      <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5">
+        <div class="flex items-start gap-2">
+          <h3 class="text-sm font-bold text-slate-900">Expected source format</h3>
+          <button id="sourceInfoClose" class="ml-auto text-slate-400 hover:text-slate-700" aria-label="Close">
+            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <p class="mt-2 text-xs text-slate-600 leading-relaxed">TrialSchema accepts these formats and auto-detects on upload:</p>
+        <ul class="mt-2 text-xs text-slate-700 space-y-1.5 list-disc pl-5">
+          <li><strong>Excel / CSV</strong>: required <code class="text-[11px] bg-slate-100 rounded px-1">trial</code> and at least one of <code class="text-[11px] bg-slate-100 rounded px-1">inclusion</code> / <code class="text-[11px] bg-slate-100 rounded px-1">exclusion</code>.</li>
+          <li><strong>Optional spreadsheet columns</strong>: <code class="text-[11px] bg-slate-100 rounded px-1">trial_id</code>, <code class="text-[11px] bg-slate-100 rounded px-1">care_path</code>, <code class="text-[11px] bg-slate-100 rounded px-1">active</code>, <code class="text-[11px] bg-slate-100 rounded px-1">condition</code>, <code class="text-[11px] bg-slate-100 rounded px-1">indication</code>, <code class="text-[11px] bg-slate-100 rounded px-1">start_date</code>, <code class="text-[11px] bg-slate-100 rounded px-1">completion_date</code>.</li>
+          <li><strong>Header normalization</strong>: spaces, hyphens, and underscores are treated the same, so <code class="text-[11px] bg-slate-100 rounded px-1">care path</code> maps to <code class="text-[11px] bg-slate-100 rounded px-1">care_path</code>.</li>
+          <li><strong>TrialGPT JSONL</strong>: one trial per line with <code class="text-[11px] bg-slate-100 rounded px-1">_id</code>, <code class="text-[11px] bg-slate-100 rounded px-1">title</code>, <code class="text-[11px] bg-slate-100 rounded px-1">metadata.inclusion_criteria</code>.</li>
+          <li><strong>Org-specific JSON/JSONL</strong>: array of objects with <code class="text-[11px] bg-slate-100 rounded px-1">trial_id</code>, <code class="text-[11px] bg-slate-100 rounded px-1">criteria</code>, <code class="text-[11px] bg-slate-100 rounded px-1">care_path</code>.</li>
+        </ul>
+        <p class="mt-3 text-xs text-slate-600">Not sure? Download an empty template from the sidebar, fill it in with one trial, and re-upload.</p>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <button data-tpl="xlsx" class="tpl-btn text-xs font-semibold rounded-lg px-3 py-1.5" style="background:rgba(168,227,207,.26);border:1px solid rgba(24,191,163,.22);color:#117f6c">Download Excel template</button>
+          <button data-tpl="csv" class="tpl-btn text-xs font-semibold rounded-lg bg-white border border-slate-200 text-slate-700 px-3 py-1.5 hover:bg-slate-50">CSV</button>
+          <button data-tpl="jsonl" class="tpl-btn text-xs font-semibold rounded-lg bg-white border border-slate-200 text-slate-700 px-3 py-1.5 hover:bg-slate-50">JSONL</button>
+        </div>
       </div>
     </div>
-  </header>
 
-  <!-- ======================= MAIN GRID ======================= -->
-  <div class="max-w-[1600px] mx-auto px-6 py-6 grid grid-cols-12 gap-6">
+    <!-- Copilot token help -->
+    <div id="copilotTokenHelpModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4">
+      <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-5">
+        <div class="flex items-start gap-2">
+          <h3 class="text-sm font-bold text-slate-900">Copilot token in three steps</h3>
+          <button id="copilotTokenHelpClose" class="ml-auto text-slate-400 hover:text-slate-700" aria-label="Close">
+            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <p class="mt-2 text-xs text-slate-600 leading-relaxed">Until Microsoft sign-in is set up for this site, TrialSchema uses a token you copy once an hour from Microsoft Graph Explorer.</p>
+        <ol class="mt-3 text-xs text-slate-700 space-y-2 list-decimal pl-5">
+          <li><a id="graphExplorerLink" href="https://developer.microsoft.com/en-us/graph/graph-explorer?request=copilot%2Fconversations&amp;method=POST&amp;version=beta&amp;GraphUrl=https%3A%2F%2Fgraph.microsoft.com&amp;requestBody=e30%3D" target="_blank" rel="noopener" class="font-semibold text-blue-600 hover:underline">Open Graph Explorer</a> and sign in with your work account.</li>
+          <li><strong>First time only:</strong> run <code class="text-[11px] bg-slate-100 rounded px-1">POST beta /copilot/conversations</code> with body <code class="text-[11px] bg-slate-100 rounded px-1">{}</code> (the link fills this in). If asked, click <strong>Consent to permissions</strong>.</li>
+          <li>Open the <strong>Access token</strong> tab, copy the token and paste it in the header field. It is checked and saved at once; the header shows your account and the minutes left.</li>
+        </ol>
+        <p class="mt-3 text-xs text-slate-500 leading-relaxed">The token stays in this browser and expires after about an hour. TrialSchema sends only prompt text to Copilot.</p>
+        <details class="mt-3 text-xs text-slate-500 leading-relaxed">
+          <summary class="font-semibold text-slate-600">It does not work</summary>
+          <ul class="mt-2 space-y-1.5 list-disc pl-5">
+            <li><strong>Missing permission</strong> in the header: in Graph Explorer, open <strong>Modify permissions</strong> and consent to Sites.Read.All, Mail.Read, People.Read.All, OnlineMeetingTranscript.Read.All, Chat.Read, ChannelMessage.Read.All and ExternalItem.Read.All. Some need your IT administrator. Then copy a fresh token.</li>
+            <li><strong>HTTP 403 on chat</strong>: test <code class="text-[11px] bg-slate-100 rounded px-1">POST /copilot/conversations/{id}/chat</code> in Graph Explorer with body <code class="text-[11px] bg-slate-100 rounded px-1">{"message":{"text":"Reply with OK."},"locationHint":{"timeZone":"Europe/Amsterdam"}}</code>. If it fails there too, the account lacks consent, the Copilot licence or API access.</li>
+            <li><strong>"You don't have a valid license"</strong>: your account needs a Microsoft 365 Copilot licence; permissions are not the problem.</li>
+            <li><strong>UnknownError</strong> when creating a conversation: keep the request id and date from the response for IT or Microsoft support.</li>
+          </ul>
+        </details>
+      </div>
+    </div>
 
-    <!-- ======================= LEFT SIDEBAR ======================= -->
-    <aside class="col-span-12 lg:col-span-3 space-y-4">
+  <!-- ======================= STEPS ======================= -->
+  <main class="max-w-[1200px] mx-auto px-4 sm:px-6 py-6">
 
-      <!-- Start: choose a source, optionally load a prior export to reuse edits. -->
-      <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+    <!-- Step 1: load trials -->
+    <section class="step-panel" data-step="1">
+      <div class="max-w-xl mx-auto">
+        <h1 class="text-xl font-bold text-slate-900">Load your trials</h1>
+        <p class="mt-1 text-sm text-slate-500">A spreadsheet or export from the system where your trials are kept. Not sure? Try the example.</p>
+        <div class="mt-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-slate-900">Start</h2>
+          <span class="text-xs font-semibold text-slate-700">Excel, CSV, JSON or JSONL</span>
           <button type="button" id="sourceInfoBtn" class="text-slate-400 hover:text-slate-700" title="What format is expected?" aria-label="Source format help">
             <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1" stroke-linecap="round"/></svg>
           </button>
         </div>
-        <p class="mt-0.5 text-[11px] text-slate-500">Choose trial rows, then optionally reuse edits from an earlier export.</p>
 
         <!-- Source: upload a fresh source file or use the bundled sample -->
         <div class="mt-3">
@@ -281,7 +435,7 @@
 
         <!-- Then: run / stop -->
         <div class="mt-4 pt-3 border-t border-slate-100">
-          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Then</div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Structure the criteria</div>
           <div class="mb-2 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1" role="group" aria-label="Processing mode">
             <button type="button" data-process-mode="single" class="process-mode-btn rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition">One by one</button>
             <button type="button" data-process-mode="all" class="process-mode-btn rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition">Batch</button>
@@ -297,9 +451,8 @@
           </button>
           <p id="manualModeHint" class="mt-2 text-[10px] text-slate-400 leading-snug">No provider credential? Each trial has <strong>Copy prompt</strong> / <strong>Paste JSON</strong> - use any LLM.</p>
         </div>
-      </section>
-
-      <!-- Templates: tucked away, faded -->
+        </div>
+        <div class="mt-3">
       <details class="bg-transparent rounded-2xl border border-dashed border-slate-200">
         <summary class="px-4 py-2.5 text-xs font-medium text-slate-500 cursor-pointer flex items-center gap-2 hover:text-slate-700">
           <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 4v16M4 12h16" stroke-linecap="round"/></svg>
@@ -320,145 +473,24 @@
           </button>
         </div>
       </details>
-
-    </aside>
-
-    <!-- Source info popover -->
-    <div id="sourceInfoModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4">
-      <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5">
-        <div class="flex items-start gap-2">
-          <h3 class="text-sm font-bold text-slate-900">Expected source format</h3>
-          <button id="sourceInfoClose" class="ml-auto text-slate-400 hover:text-slate-700" aria-label="Close">
-            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg>
-          </button>
-        </div>
-        <p class="mt-2 text-xs text-slate-600 leading-relaxed">TrialSchema accepts these formats and auto-detects on upload:</p>
-        <ul class="mt-2 text-xs text-slate-700 space-y-1.5 list-disc pl-5">
-          <li><strong>Excel / CSV</strong>: required <code class="text-[11px] bg-slate-100 rounded px-1">trial</code> and at least one of <code class="text-[11px] bg-slate-100 rounded px-1">inclusion</code> / <code class="text-[11px] bg-slate-100 rounded px-1">exclusion</code>.</li>
-          <li><strong>Optional spreadsheet columns</strong>: <code class="text-[11px] bg-slate-100 rounded px-1">trial_id</code>, <code class="text-[11px] bg-slate-100 rounded px-1">care_path</code>, <code class="text-[11px] bg-slate-100 rounded px-1">active</code>, <code class="text-[11px] bg-slate-100 rounded px-1">condition</code>, <code class="text-[11px] bg-slate-100 rounded px-1">indication</code>, <code class="text-[11px] bg-slate-100 rounded px-1">start_date</code>, <code class="text-[11px] bg-slate-100 rounded px-1">completion_date</code>.</li>
-          <li><strong>Header normalization</strong>: spaces, hyphens, and underscores are treated the same, so <code class="text-[11px] bg-slate-100 rounded px-1">care path</code> maps to <code class="text-[11px] bg-slate-100 rounded px-1">care_path</code>.</li>
-          <li><strong>TrialGPT JSONL</strong>: one trial per line with <code class="text-[11px] bg-slate-100 rounded px-1">_id</code>, <code class="text-[11px] bg-slate-100 rounded px-1">title</code>, <code class="text-[11px] bg-slate-100 rounded px-1">metadata.inclusion_criteria</code>.</li>
-          <li><strong>Org-specific JSON/JSONL</strong>: array of objects with <code class="text-[11px] bg-slate-100 rounded px-1">trial_id</code>, <code class="text-[11px] bg-slate-100 rounded px-1">criteria</code>, <code class="text-[11px] bg-slate-100 rounded px-1">care_path</code>.</li>
-        </ul>
-        <p class="mt-3 text-xs text-slate-600">Not sure? Download an empty template from the sidebar, fill it in with one trial, and re-upload.</p>
-        <div class="mt-4 flex flex-wrap gap-2">
-          <button data-tpl="xlsx" class="tpl-btn text-xs font-semibold rounded-lg px-3 py-1.5" style="background:rgba(168,227,207,.26);border:1px solid rgba(24,191,163,.22);color:#117f6c">Download Excel template</button>
-          <button data-tpl="csv" class="tpl-btn text-xs font-semibold rounded-lg bg-white border border-slate-200 text-slate-700 px-3 py-1.5 hover:bg-slate-50">CSV</button>
-          <button data-tpl="jsonl" class="tpl-btn text-xs font-semibold rounded-lg bg-white border border-slate-200 text-slate-700 px-3 py-1.5 hover:bg-slate-50">JSONL</button>
         </div>
       </div>
-    </div>
+    </section>
 
-    <!-- Copilot token help -->
-    <div id="copilotTokenHelpModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4">
-      <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-5">
-        <div class="flex items-start gap-2">
-          <h3 class="text-sm font-bold text-slate-900">Copilot token in three steps</h3>
-          <button id="copilotTokenHelpClose" class="ml-auto text-slate-400 hover:text-slate-700" aria-label="Close">
-            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg>
-          </button>
-        </div>
-        <p class="mt-2 text-xs text-slate-600 leading-relaxed">Until Microsoft sign-in is set up for this site, TrialSchema uses a token you copy once an hour from Microsoft Graph Explorer.</p>
-        <ol class="mt-3 text-xs text-slate-700 space-y-2 list-decimal pl-5">
-          <li><a id="graphExplorerLink" href="https://developer.microsoft.com/en-us/graph/graph-explorer?request=copilot%2Fconversations&amp;method=POST&amp;version=beta&amp;GraphUrl=https%3A%2F%2Fgraph.microsoft.com&amp;requestBody=e30%3D" target="_blank" rel="noopener" class="font-semibold text-blue-600 hover:underline">Open Graph Explorer</a> and sign in with your work account.</li>
-          <li><strong>First time only:</strong> run <code class="text-[11px] bg-slate-100 rounded px-1">POST beta /copilot/conversations</code> with body <code class="text-[11px] bg-slate-100 rounded px-1">{}</code> (the link fills this in). If asked, click <strong>Consent to permissions</strong>.</li>
-          <li>Open the <strong>Access token</strong> tab, copy the token and paste it in the header field. It is checked and saved at once; the header shows your account and the minutes left.</li>
-        </ol>
-        <p class="mt-3 text-xs text-slate-500 leading-relaxed">The token stays in this browser and expires after about an hour. TrialSchema sends only prompt text to Copilot.</p>
-        <details class="mt-3 text-xs text-slate-500 leading-relaxed">
-          <summary class="font-semibold text-slate-600">It does not work</summary>
-          <ul class="mt-2 space-y-1.5 list-disc pl-5">
-            <li><strong>Missing permission</strong> in the header: in Graph Explorer, open <strong>Modify permissions</strong> and consent to Sites.Read.All, Mail.Read, People.Read.All, OnlineMeetingTranscript.Read.All, Chat.Read, ChannelMessage.Read.All and ExternalItem.Read.All. Some need your IT administrator. Then copy a fresh token.</li>
-            <li><strong>HTTP 403 on chat</strong>: test <code class="text-[11px] bg-slate-100 rounded px-1">POST /copilot/conversations/{id}/chat</code> in Graph Explorer with body <code class="text-[11px] bg-slate-100 rounded px-1">{"message":{"text":"Reply with OK."},"locationHint":{"timeZone":"Europe/Amsterdam"}}</code>. If it fails there too, the account lacks consent, the Copilot licence or API access.</li>
-            <li><strong>"You don't have a valid license"</strong>: your account needs a Microsoft 365 Copilot licence; permissions are not the problem.</li>
-            <li><strong>UnknownError</strong> when creating a conversation: keep the request id and date from the response for IT or Microsoft support.</li>
-          </ul>
-        </details>
+    <!-- Step 2: review the structured criteria -->
+    <section class="step-panel space-y-4" data-step="2" hidden>
+      <div>
+        <h1 class="text-xl font-bold text-slate-900">Review the criteria</h1>
+        <p class="mt-1 text-sm text-slate-500">Each trial is turned into explicit criteria. Open a trial to check and edit them; switch off trials you do not want to match.</p>
       </div>
-    </div>
-
-    <!-- ======================= MAIN PANE ======================= -->
-    <main class="col-span-12 lg:col-span-9 space-y-4">
-
-      <!-- Setup -->
-      <section id="setupSection" class="space-y-3">
-        <div class="flex items-center justify-between gap-4">
-          <div>
-            <h1 class="text-base font-bold text-slate-900">Setup</h1>
-            <p class="text-xs text-slate-500">Optional controls that shape extraction before rows are processed.</p>
-          </div>
-          <a href="schema.html" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 hover:text-slate-900 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5">
-            <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3v5h5M7 3h7l5 5v13H7z M9 13h6M9 17h4" stroke-linecap="round"/></svg>
-            Schema
-          </a>
-        </div>
-
-        <div class="space-y-3">
-          <!-- Routing profile: editable before extraction and exported with v1 -->
-          <details id="routingProfileSection" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <summary class="flex items-center justify-between gap-4">
-              <div>
-                <h2 class="text-sm font-bold text-slate-900">Document Types &amp; Visit Order</h2>
-                <p class="text-xs text-slate-500">Where agents should look in the patient record.</p>
-              </div>
-              <svg viewBox="0 0 24 24" class="w-4 h-4 text-slate-400 transition-transform details-chevron" fill="none">
-                <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-            </summary>
-            <div class="mt-3">
-              <div class="flex items-start justify-between gap-4 flex-wrap">
-                <p class="text-xs text-slate-500 max-w-3xl">Defines the patient-document types available to the extractor and matcher, the default scan set, and the general visit order. Criteria can still route to specific primary and fallback documents when a rule clearly belongs somewhere else.</p>
-                <div class="flex items-center gap-2">
-                  <button id="addRoutingDocBtn" type="button" class="text-xs font-semibold rounded-lg bg-slate-900 text-white px-3 py-1.5 hover:bg-slate-700">+ Add document</button>
-                  <button id="resetRoutingProfileBtn" type="button" class="text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 px-3 py-1.5 hover:bg-slate-50">Reset default</button>
-                </div>
-              </div>
-              <div id="routingProfileStatus" class="mt-2 text-[11px] text-slate-500"></div>
-              <div id="routingProfileList" class="mt-3 space-y-2"></div>
-            </div>
-          </details>
-
-          <!-- Care Paths (clinical-domain enum) -->
-          <details id="carePathsSection" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-            <summary class="flex items-center justify-between gap-4">
-              <div>
-                <h2 class="text-sm font-bold text-slate-900">Care Paths</h2>
-                <p class="text-xs text-slate-500">Normalized care paths for first-pass matching.</p>
-              </div>
-              <svg viewBox="0 0 24 24" class="w-4 h-4 text-slate-400 transition-transform details-chevron" fill="none">
-                <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-            </summary>
-            <div class="mt-3">
-              <div class="flex items-center justify-between gap-4 flex-wrap">
-                <p class="text-xs text-slate-500 max-w-3xl">Normalizes source care-path values into stable English care-path ids, such as breast cancer or heart failure. Matching agents can use these as a first-pass filter before evaluating detailed eligibility criteria; a trial can belong to several care paths.</p>
-                <div class="flex items-center gap-2">
-                  <button id="detectCarePathsBtn" class="inline-flex items-center gap-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white px-3 py-1.5 hover:bg-slate-700 disabled:opacity-50">
-                    <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" stroke-linecap="round"/></svg>
-                    Detect from sample
-                  </button>
-                  <button id="addCarePathBtn" class="text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 px-3 py-1.5 hover:bg-slate-50">+ Add</button>
-                  <button id="mergeCarePathsBtn" disabled class="text-xs font-semibold rounded-lg border border-blue-200 bg-white text-blue-700 px-3 py-1.5 hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed" title="Select two or more care paths to merge.">Merge selected</button>
-                  <button id="reassignCarePathsBtn" class="text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 px-3 py-1.5 hover:bg-slate-50" title="Re-run alias-based assignment across all trials">Re-assign all</button>
-	                </div>
-	              </div>
-	              <div id="carePathsStatus" class="mt-2 text-[11px] text-slate-500"></div>
-              <div id="carePathsMergeHint" class="mt-1 text-[11px] text-slate-400">Tick care paths below, then merge. The first checked care path is kept.</div>
-	              <div id="carePathsList" class="mt-3 grid grid-cols-1 gap-2"></div>
-	            </div>
-          </details>
-        </div>
-      </section>
-
-      <!-- Progress -->
       <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
         <div id="manualBanner" class="hidden mb-4 text-xs bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-3 py-2">
           No selected-provider credential saved. Trials are listed in <strong>manual mode</strong> - expand a trial to copy its prompt to your preferred LLM or agent stack, then paste the JSON response back.
         </div>
         <div class="flex items-center justify-between gap-4">
           <div>
-            <h2 class="text-base font-bold text-slate-900">Pipeline Progress</h2>
-            <p class="text-xs text-slate-500">Trial-by-trial extraction. A previous export can be continued alone or used to reuse reviewed edits when a newer upload has matching trial IDs.</p>
+            <h2 class="text-base font-bold text-slate-900">Progress</h2>
+            
           </div>
           <div class="flex items-center gap-2 text-xs">
             <span class="badge bg-slate-100 text-slate-700"><span id="statTotal">0</span> total</span>
@@ -475,8 +507,6 @@
         <div id="progressLabel" class="mt-2 text-[11px] text-slate-500">Idle.</div>
 
       </section>
-
-      <!-- Trials list -->
       <section id="trialsSection" class="bg-white rounded-2xl border border-slate-200 shadow-sm">
         <div class="flex items-center justify-between px-5 py-3 border-b border-slate-200">
           <h2 class="text-base font-bold text-slate-900">Trials</h2>
@@ -512,21 +542,51 @@
           </div>
         </details>
       </section>
+    </section>
 
-      <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-end gap-2">
+    <!-- Step 3: test and improve with a frontier model (optional) -->
+    <section class="step-panel" data-step="3" hidden>
+      <div class="max-w-xl mx-auto">
+        <h1 class="text-xl font-bold text-slate-900">Test and improve <span class="text-sm font-medium text-slate-400">optional</span></h1>
+        <p class="mt-1 text-sm text-slate-500">Find the criteria a local model is likely to get wrong, test them on made-up patients, and get proposed fixes. You decide what changes.</p>
+        <ol class="mt-4 space-y-2 text-sm text-slate-700">
+          <li class="flex gap-3"><span class="badge bg-slate-100 text-slate-700">1</span>Choose the risky criteria (suggested for you)</li>
+          <li class="flex gap-3"><span class="badge bg-slate-100 text-slate-700">2</span>Generate test patients and run them</li>
+          <li class="flex gap-3"><span class="badge bg-slate-100 text-slate-700">3</span>Accept or reject the proposed fixes</li>
+        </ol>
+        <div class="mt-5 flex items-center gap-3">
         <button id="assessBtn" disabled title="Find the criteria a local model is likely to get wrong, generate synthetic tests and propose fixes" class="inline-flex items-center gap-2 text-sm font-semibold rounded-xl px-3 py-2 border border-slate-300 text-slate-700 hover:border-slate-400 disabled:opacity-50 disabled:cursor-not-allowed">
           <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none"><path d="M9 12l2 2 4-4M12 3l7 4v5c0 4.5-3 8-7 9-4-1-7-4.5-7-9V7l7-4z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           Assess &amp; test
         </button>
+          <span class="text-xs text-slate-400">Needs the AI connection.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 4: export -->
+    <section class="step-panel" data-step="4" hidden>
+      <div class="max-w-xl mx-auto">
+        <h1 class="text-xl font-bold text-slate-900">Export</h1>
+        <p class="mt-1 text-sm text-slate-500">One file with all trials and criteria, for the matching system (MaasTrials). Keep it: load it here next time to continue where you left off.</p>
+        <div class="mt-5">
         <button id="exportBtn" disabled class="brand-export-btn inline-flex items-center gap-2 text-white text-sm font-semibold rounded-xl px-3 py-2 disabled:opacity-50 disabled:cursor-not-allowed">
           <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none">
             <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          Download Unified TrialSchema Export
+          Download export
         </button>
-      </section>
-    </main>
-  </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Back / next -->
+    <div class="mt-6 flex items-center justify-between max-w-[1200px]">
+      <button id="stepBack" type="button" class="text-sm font-semibold text-slate-500 hover:text-slate-900 px-3 py-2 rounded-xl">← Back</button>
+      <span id="stepHint" class="text-xs text-slate-400"></span>
+      <button id="stepNext" type="button" class="text-sm font-semibold text-white bg-slate-900 hover:bg-slate-700 px-4 py-2 rounded-xl disabled:opacity-40 disabled:cursor-not-allowed">Next →</button>
+    </div>
+  </main>
 
   <footer class="max-w-[1600px] mx-auto px-6 py-6 text-[11px] text-slate-400">
     TrialSchema · Provider credential stays in <code>localStorage</code> · No backend, no telemetry.
@@ -566,5 +626,6 @@
   <script src="assess.js"></script>
   <script src="app.js"></script>
   <script src="assess-ui.js"></script>
+  <script src="guide.js"></script>
 </body>
 </html>
