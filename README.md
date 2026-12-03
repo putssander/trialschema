@@ -154,6 +154,25 @@ open access first) for criteria that only the protocol states. `--previous auto`
 `own_site`. Use the same `--lang` on every scheduled run, or every row reports as changed. Weekly, e.g. cron:
 `0 6 * * 1 cd ~/git/maastro/trialschema && node ingestion/fetch_registries.mjs <ids…> --papers --previous auto`.
 
+## Assess & test (be ahead of the errors)
+
+**In the app:** after loading or processing trials, click **Assess & test** (next to the export button).
+
+1. **Criteria at risk.** Every criterion gets a question category (time since an event, exception list, stage list,
+   derived value, ...) and a risk level; the high-risk ones are selected.
+2. **Generate tests.** With OpenAI or Microsoft 365 Copilot connected, the model designs test scenarios per
+   criterion, writes one short synthetic document per scenario, checks it (verbatim evidence, absent terms, no trial
+   names) and labels it again blind; only cases where both labels agree are kept. **Download test pack.**
+3. **Run in MaasTrials:** `python3 harness/testpack.py --pack testpack.json --schema trialschema.json --endpoint ... --model ...`
+   runs the pack on the production model and writes `testresults.json`.
+4. **Load test results**, then **Propose fixes**: for each criterion the model got wrong, a proposal (clarified text,
+   guidance, or a timing window) or "needs a rule in MaasTrials" for arithmetic. Accept or reject; accepted wording is
+   written into the criterion (marked as edited). Retest after exporting.
+
+Only criterion text and invented cases are sent to the model. Proposals that copy test wording or held-out numbers
+are rejected automatically. Headless (same code): `node tools/assess-run.mjs generate|fix ...`. Logic: `assess.js`;
+prompts: `prompts/assess-prompts.json` (shared with MaasTrials `harness/optimise.py`).
+
 ## Review document and checks
 
 ```bash

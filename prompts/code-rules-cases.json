@@ -1,0 +1,15 @@
+{
+  "_comment": "Criteria texts and the arithmetic MaasTrials does for them in code. Tested by trialschema (assess.js codeRules) and maastrials (dose.py, counting.py) so both recognise the same forms.",
+  "cases": [
+    {"clarified_text": "The prior treatment must have included radiotherapy with an EQD2 (α/β = 2) of at least 47 Gy.", "rules": ["dose"]},
+    {"clarified_text": "BED (alpha/beta = 10) of more than 100 Gy to the tumour.", "rules": ["dose"]},
+    {"clarified_text": "Prior radiotherapy with an EQD2 of at least 47 Gy.", "rules": []},
+    {"clarified_text": "Historical control arm (10x3.5 Gy).", "rules": []},
+    {"clarified_text": "The count of metastases in lymph nodes in the mediastinum or neck must be no greater than 5.", "rules": ["count"]},
+    {"clarified_text": "The number of prior systemic treatment lines must be at most 2.", "rules": ["count"]},
+    {"clarified_text": "Maximum 5 lymph node metastases.", "rules": []},
+    {"clarified_text": "Tumour size at most 2.5 cm.", "rules": []},
+    {"clarified_text": "Participant is excluded if surgery took place less than 3 months before the visit.",
+     "timing": {"scope": "window", "lookback": {"value": 3, "unit": "months"}}, "rules": ["window"]}
+  ]
+}

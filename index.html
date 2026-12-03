@@ -136,6 +136,9 @@
             class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-900 text-white hover:bg-slate-700">Save</button>
           <button id="msSignInBtn" type="button"
             class="hidden text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-900 text-white hover:bg-slate-700">Sign in with Microsoft</button>
+          <button id="testConnBtn" type="button" title="Send one tiny request to check that the key or Copilot sign-in works with the selected model"
+            class="text-xs font-semibold px-2.5 py-1 rounded-lg border border-slate-300 text-slate-700 hover:border-slate-500">Test</button>
+          <span id="connTestStatus" class="text-[11px]"></span>
           <span id="keyStatus" class="text-[11px] text-slate-500"></span>
           <button id="copilotTokenHelpBtn" type="button"
             class="hidden text-[11px] font-semibold text-slate-500 hover:text-slate-900 underline decoration-slate-300 underline-offset-2">
@@ -510,7 +513,11 @@
         </details>
       </section>
 
-      <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-end">
+      <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-end gap-2">
+        <button id="assessBtn" disabled title="Find the criteria a local model is likely to get wrong, generate synthetic tests and propose fixes" class="inline-flex items-center gap-2 text-sm font-semibold rounded-xl px-3 py-2 border border-slate-300 text-slate-700 hover:border-slate-400 disabled:opacity-50 disabled:cursor-not-allowed">
+          <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none"><path d="M9 12l2 2 4-4M12 3l7 4v5c0 4.5-3 8-7 9-4-1-7-4.5-7-9V7l7-4z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Assess &amp; test
+        </button>
         <button id="exportBtn" disabled class="brand-export-btn inline-flex items-center gap-2 text-white text-sm font-semibold rounded-xl px-3 py-2 disabled:opacity-50 disabled:cursor-not-allowed">
           <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none">
             <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -556,6 +563,8 @@
   </template>
 
   <script src="config.js"></script>
+  <script src="assess.js"></script>
   <script src="app.js"></script>
+  <script src="assess-ui.js"></script>
 </body>
 </html>

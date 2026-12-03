@@ -476,6 +476,59 @@ function loadApiKey() {
   loadModels();
 }
 
+const COPILOT_CONVERSATIONS_EXPLORER = "https://developer.microsoft.com/en-us/graph/graph-explorer?request=copilot%2Fconversations&method=POST&version=beta&GraphUrl=https%3A%2F%2Fgraph.microsoft.com&requestBody=e30%3D";
+
+// "Test" next to Save: one tiny request with the selected provider and model, so a wrong key, a missing model or an
+// expired Copilot token shows up before a long run.
+function describeConnectionError(message) {
+  const m = String(message || "");
+  if (/while creating the Copilot conversation/i.test(m)) return "Copilot: creating a conversation failed (POST https://graph.microsoft.com/beta/copilot/conversations)";
+  if (/denied the chat action/i.test(m)) return "Copilot: the conversation was created, but the chat was denied (licence or permissions)";
+  if (/HTTP 401|invalid_api_key|Incorrect API key|unauthori[sz]ed/i.test(m)) return "the key or token was rejected";
+  if (/HTTP 404|model_not_found|does not exist|do not have access to the model/i.test(m)) return "this model is not available for this key: choose another model";
+  if (/HTTP 429|quota|rate limit|insufficient_quota/i.test(m)) return "quota or rate limit reached";
+  if (/HTTP 403|Forbidden|licen[cs]e|consent/i.test(m)) return "no permission (Copilot licence or consent missing)";
+  if (/expired/i.test(m)) return "the token has expired: sign in again or paste a new token";
+  if (/Missing OpenAI API key|Save it in the header/i.test(m)) return "save a key first";
+  if (/Failed to fetch|NetworkError|network/i.test(m)) return "no connection (network or blocked by the browser)";
+  return m.slice(0, 160) || "unknown error";
+}
+
+async function testConnection() {
+  const out = document.getElementById("connTestStatus");
+  const btn = document.getElementById("testConnBtn");
+  const show = (ok, text, title = "") => {
+    if (!out) return;
+    out.textContent = `${ok === null ? "…" : ok ? "✓" : "✕"} ${text}`;
+    out.className = `text-[11px] ${ok === null ? "text-slate-500" : ok ? "text-emerald-700" : "text-rose-700"}`;
+    out.title = title;
+    if (ok === false && state.llmProvider === "copilot") {          // the same request the app makes, ready to try
+      const a = document.createElement ? document.createElement("a") : null;
+      if (a) {
+        a.href = document.getElementById("graphExplorerLink")?.href || COPILOT_CONVERSATIONS_EXPLORER;
+        a.target = "_blank"; a.rel = "noopener"; a.className = "ml-1 underline";
+        a.textContent = "try it in Graph Explorer";
+        out.appendChild?.(a);
+      }
+    }
+  };
+  if (!hasLLMCredentials()) { show(false, state.llmProvider === "copilot" ? "sign in with Microsoft or paste a token first" : "save a key first"); return; }
+  const name = state.llmProvider === "copilot" ? "Copilot" : `OpenAI ${state.model}`;
+  show(null, `testing ${name}`);
+  if (btn) btn.disabled = true;
+  const t0 = performance.now();
+  try {
+    const r = await callLLMJson({ system: "You answer with JSON only.", user: 'Return exactly {"ok": true}.' });
+    const s = ((performance.now() - t0) / 1000).toFixed(1);
+    if (r && r.ok === true) show(true, `${name} works (${s} s)`);
+    else show(false, `${name} answered, but not as asked`, JSON.stringify(r).slice(0, 300));
+  } catch (e) {
+    show(false, describeConnectionError(e.message), String(e.message || "").slice(0, 500));
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 function saveApiKey() {
   const input = document.getElementById("apiKeyInput");
   const v = normalizeCredentialInput(input?.value || "");
@@ -5676,6 +5729,18 @@ function fromV1Envelope(parsed) {
 }
 
 function exportUnified() {
+  const out = buildExportEnvelope();
+  const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "trialschema_export.json";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// The TrialSchema v1 export of the current workspace (also used by Assess & test, assess-ui.js).
+function buildExportEnvelope() {
   // Merge: start from existing export (preserving any non-matching trials),
   // then override with current results (newly processed + edits).
   const merged = {};
@@ -5690,14 +5755,7 @@ function exportUnified() {
   }
   const processedIds = new Set(Object.keys(merged));
   const workspace = currentWorkspaceExtension(processedIds);
-  const out = toV1Envelope(Object.values(merged), workspace);
-  const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "trialschema_export.json";
-  a.click();
-  URL.revokeObjectURL(url);
+  return toV1Envelope(Object.values(merged), workspace);
 }
 
 
@@ -5788,6 +5846,7 @@ document.addEventListener("DOMContentLoaded", () => {
   updateSourceAuxiliaryUi();
 
   document.getElementById("saveKeyBtn").addEventListener("click", saveApiKey);
+  document.getElementById("testConnBtn")?.addEventListener("click", testConnection);
   document.getElementById("msSignInBtn")?.addEventListener("click", toggleMsSignIn);
   // Copilot token: pasting saves it at once (no Save click); the header counts down to its expiry.
   document.getElementById("apiKeyInput")?.addEventListener("paste", () => {
