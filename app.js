@@ -3610,7 +3610,7 @@ function renderBody(host, it, i) {
   const visibleCriteria = visibleCriteriaForStep(t, criteriaStep);
   const criteriaSummary = criteriaStep === "activate"
     ? `${activeCriteria.length}/${allCriteria.length} active`
-    : `${visibleCriteria.length} active shown`;
+    : `${visibleCriteria.length} active criteria`;
   host.innerHTML = manualPanel + `
     <div class="grid grid-cols-1 gap-4 mt-3">
       <!-- Overview card (editable) -->
@@ -3660,8 +3660,14 @@ function renderBody(host, it, i) {
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-1 rounded-xl bg-slate-100 p-1" role="group" aria-label="Criteria review step">
             ${criteriaStepButtonsHtml()}
           </div>
-          <div class="text-[11px] text-slate-500">${criteriaSummary}</div>
-          <button type="button" data-timing-suggest class="text-[11px] font-semibold text-blue-700 hover:underline">Suggest timing</button>
+          <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
+            <span>${criteriaSummary}</span>
+            <button type="button" data-timing-suggest
+              class="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700">
+              <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              Suggest timing
+            </button>
+          </div>
         </div>
       </div>
       <div data-timing-suggestions class="hidden border-b border-slate-100 p-4 space-y-2">
@@ -4721,6 +4727,27 @@ function timingEditorHtml(c) {
   </div>`;
 }
 
+// Time-frame chip on a criterion card: one text and one look, at render and after saving.
+function timingSummaryText(timing) {
+  if (!timing) return "No time frame";
+  return `Timing: ${timing.scope}${timing.lookback ? ` (${timing.lookback.value} ${timing.lookback.unit})` : ""}`;
+}
+function timingSummaryClass(timing) {
+  return timing
+    ? "inline-flex items-center rounded-md border border-amber-100 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800"
+    : "text-[11px] text-slate-400";
+}
+
+// Order step: the first card cannot move up, the last cannot move down (also after a drag).
+function paintOrderButtons(host) {
+  const cards = Array.from(host.querySelectorAll(".criterion-card"));
+  cards.forEach((card, i) => {
+    const up = card.querySelector('[data-order-move="-1"]'), down = card.querySelector('[data-order-move="1"]');
+    if (up) up.disabled = i === 0;
+    if (down) down.disabled = i === cards.length - 1;
+  });
+}
+
 function buildCriterionRow(trial, c, ci, mode = currentCriteriaStep()) {
   const step = CRITERIA_STEPS.some(s => s.id === mode) ? mode : currentCriteriaStep();
   const showClarify = step === "clarify";
@@ -4728,7 +4755,7 @@ function buildCriterionRow(trial, c, ci, mode = currentCriteriaStep()) {
   const showOrder = step === "order";
   const showActivate = step === "activate";
   const card = document.createElement("div");
-  card.className = `criterion-card bg-white border border-slate-200 rounded-xl ${showClarify || showDocs ? "px-4 py-3" : "px-3 py-2"} hover:border-blue-200 hover:shadow-sm transition`;
+  card.className = `criterion-card bg-white border border-slate-200 rounded-xl ${showClarify || showDocs ? "px-4 py-3" : "px-4 py-2.5"} hover:border-blue-200 hover:shadow-sm transition`;
   card.draggable = showOrder;
   card.dataset.cid = c.criterion_id;
 
@@ -4763,12 +4790,13 @@ function buildCriterionRow(trial, c, ci, mode = currentCriteriaStep()) {
           <svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg>
         </button>`
     : "";
+  const arrowBtn = "p-1.5 text-slate-500 hover:bg-slate-50 hover:text-slate-900 disabled:text-slate-300 disabled:hover:bg-white disabled:cursor-not-allowed";
+  const arrowSvg = d => `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const lastVisible = visibleCriteriaForStep(trial, "order").length - 1;
   const orderControls = showOrder ? `
-    <div class="flex shrink-0 items-center gap-1">
-      <button type="button" data-order-move="-1" ${ci === 0 ? "disabled" : ""}
-        class="text-[10px] font-semibold rounded-md border border-slate-200 bg-white text-slate-600 px-2 py-1 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed">Up</button>
-      <button type="button" data-order-move="1" ${ci === (trial.criteria || []).length - 1 ? "disabled" : ""}
-        class="text-[10px] font-semibold rounded-md border border-slate-200 bg-white text-slate-600 px-2 py-1 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed">Down</button>
+    <div class="inline-flex shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white divide-x divide-slate-200">
+      <button type="button" data-order-move="-1" title="Move up" aria-label="Move up" ${ci === 0 ? "disabled" : ""} class="${arrowBtn}">${arrowSvg('<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>')}</button>
+      <button type="button" data-order-move="1" title="Move down" aria-label="Move down" ${ci >= lastVisible ? "disabled" : ""} class="${arrowBtn}">${arrowSvg('<path d="M12 5v14"/><path d="M6 13l6 6 6-6"/>')}</button>
     </div>
   ` : "";
   const statusSummary = !showActivate && c.status === "inactive"
@@ -4843,7 +4871,7 @@ function buildCriterionRow(trial, c, ci, mode = currentCriteriaStep()) {
 
   card.innerHTML = `
     <!-- Header row: rank | criterion text | step-specific action -->
-    <div class="grid grid-cols-[auto_minmax(0,1fr)] lg:grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3">
+    <div class="grid grid-cols-[auto_minmax(0,1fr)] lg:grid-cols-[auto_minmax(0,1fr)_auto] ${showOrder ? "items-center" : "items-start"} gap-3">
       <div class="shrink-0 flex items-center gap-2">
         ${rankCell}
         <span data-rank title="Run-order position (lower = run earlier)"
@@ -4851,15 +4879,16 @@ function buildCriterionRow(trial, c, ci, mode = currentCriteriaStep()) {
       </div>
 
       <div class="flex-1 min-w-0">
-        <div class="flex flex-wrap items-center gap-2 text-[11px]">
-          <span class="inline-flex items-center text-[10px] font-semibold rounded-md border ${typeColor} px-2 py-0.5">${escapeHtml(c.criterion_id)}</span>
-          <span class="text-slate-400 lowercase tracking-wide">${escapeHtml(categoryLabel)}</span>
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
+          <span class="inline-flex items-center text-[11px] font-semibold rounded-md border ${typeColor} px-2 py-0.5">${escapeHtml(c.criterion_id)}</span>
+          <span title="Document type where this is looked up first"
+            class="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">${escapeHtml(categoryLabel)}</span>
           ${evalPill}
           ${codePill}
           ${statusSummary}
-          <span data-timing-summary class="text-[10px] text-slate-500">${escapeHtml(c.timing ? `Timing: ${c.timing.scope}${c.timing.lookback ? ` (${c.timing.lookback.value} ${c.timing.lookback.unit})` : ""}` : "Timing: unspecified")}</span>
+          <span data-timing-summary class="${timingSummaryClass(c.timing)}">${escapeHtml(timingSummaryText(c.timing))}</span>
         </div>
-        <div data-text class="mt-2 ${showClarify || showDocs ? "text-[13px] leading-relaxed" : "text-[12px] leading-snug criteria-compact-text"} text-slate-800">${escapeHtml(c.original_text)}</div>
+        <div data-text class="${showClarify || showDocs ? "mt-2 text-[13px] leading-relaxed" : "mt-1.5 text-[13px] leading-snug criteria-compact-text"} text-slate-800">${escapeHtml(c.original_text)}</div>
         <div data-original-line></div>
         ${clarifyAction}
       </div>
@@ -4891,7 +4920,9 @@ function buildCriterionRow(trial, c, ci, mode = currentCriteriaStep()) {
         timing.lookback = { value: Number(card.querySelector("[data-timing-value]").value), unit, code: TIMING_UNITS[unit] };
       }
       setCriterionTiming(trial, c, timing);
-      card.querySelector("[data-timing-summary]").textContent = timing ? `Timing: ${scope}${timing.lookback ? ` (${timing.lookback.value} ${timing.lookback.unit})` : ""}` : "Timing: unspecified";
+      const chip = card.querySelector("[data-timing-summary]");
+      chip.textContent = timingSummaryText(timing);
+      chip.className = timingSummaryClass(timing);
       status.textContent = "Timing saved.";
     } catch (e) { status.textContent = e.message; }
   });
@@ -5229,6 +5260,7 @@ function enableCriterionDrag(host, trial) {
       applyVisibleCriteriaOrder(trial, order);
       markTrialEdited(trial);
       repaintRanks();
+      paintOrderButtons(host);
     });
   });
 }
